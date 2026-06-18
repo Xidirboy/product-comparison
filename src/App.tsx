@@ -1,122 +1,68 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { Link, Route, Routes, useNavigate } from "react-router-dom";
+import { useCompare } from "./hooks/useCompare";
+import { useTheme } from "./hooks/useTheme";
+import { ComparisonIcon } from "./components/ComparisonIcon";
+import { ThemeIcon } from "./components/ThemeIcon";
+import { ProductsPage } from "./pages/ProductsPage";
+import { ComparePage } from "./pages/ComparePage";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const compare = useCompare();
+  const { theme, toggle } = useTheme();
+  const navigate = useNavigate();
+
+  const selectedCount = compare.selectedIds.length;
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen bg-linear-to-b from-ink-50 to-ink-100 text-ink-900 dark:from-ink-950 dark:to-ink-900 dark:text-ink-100">
+      <div className="mx-auto max-w-5xl px-4 py-10">
+        <header className="mb-8 flex items-start justify-between gap-4">
+          <div>
+            <Link to="/" className="flex items-center gap-3">
+              <ComparisonIcon className="h-9 w-9 shrink-0 text-brand-500" />
+              <span className="text-2xl font-bold sm:text-3xl">Сравнение</span>
+            </Link>
+            <p className="mt-1 text-ink-500 dark:text-ink-400">
+              Выберите товары и сравните их характеристики.
+            </p>
+          </div>
 
-      <div className="ticks"></div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/compare")}
+              disabled={selectedCount === 0}
+              aria-label="Сравнить выбранные товары"
+              title="Сравнить"
+              className="relative flex h-10 w-10 items-center justify-center rounded-full border border-ink-200 bg-white text-brand-500 shadow-sm transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 dark:border-ink-700 dark:bg-ink-800"
+            >
+              <ComparisonIcon className="h-5 w-5 text-brand-500" />
+              {selectedCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-xs font-semibold text-white">
+                  {selectedCount}
+                </span>
+              )}
+            </button>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label="Переключить тему"
+              title="Светлая / Тёмная тема"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-ink-200 bg-white text-ink-600 shadow-sm transition hover:scale-105 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-300"
+            >
+              <ThemeIcon theme={theme} />
+            </button>
+          </div>
+        </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <Routes>
+          <Route path="/" element={<ProductsPage compare={compare} />} />
+          <Route path="/compare" element={<ComparePage compare={compare} />} />
+        </Routes>
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;

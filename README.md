@@ -1,73 +1,89 @@
-# React + TypeScript + Vite
+# Сравнение товаров
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Небольшой виджет: выбираешь до трёх смартфонов и сравниваешь их характеристики
+в таблице. Это тестовое, так что данные захардкожены — каталог из восьми
+телефонов лежит в `src/data/products.ts`.
 
-Currently, two official plugins are available:
+Стек: React + TypeScript, сборка на Vite, стили на Tailwind, навигация на
+react-router.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Как запустить
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # откроется на http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Ещё есть `npm run build` (заодно прогоняет проверку типов) и `npm run lint`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Что умеет
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- На главной выбираешь товары — отмеченные подсвечиваются, в шапке видно,
+  сколько уже выбрано.
+- Больше трёх выбрать нельзя. Но вместо того чтобы гасить все остальные
+  карточки, я при попытке добавить четвёртый показываю тост «нельзя добавить
+  больше трёх» — так дружелюбнее, чем блокировать пол-экрана.
+- Кнопка сравнения (рядом с переключателем темы) ведёт на отдельную страницу
+  `/compare` с таблицей.
+- В таблице товары идут по столбцам, а характеристики по строкам — как в
+  задании. Строки, где значения различаются, подсвечиваются, чтобы разницу было
+  видно сразу.
+- Любой товар можно убрать прямо из таблицы или очистить всё разом.
+- Выбор и тема (светлая/тёмная) сохраняются в `localStorage` — после
+  перезагрузки ничего не теряется.
+
+## Как устроено
+
 ```
+src/
+├── data/products.ts      каталог + описание строк таблицы (SPEC_ROWS)
+├── hooks/
+│   ├── useCompare.ts     выбор товаров + localStorage
+│   ├── useTheme.ts       светлая/тёмная тема
+│   └── useToast.ts       всплывающее уведомление
+├── components/           карточка, список, таблица, картинка, тост, иконки
+├── pages/
+│   ├── ProductsPage.tsx  главная — выбор
+│   └── ComparePage.tsx   страница сравнения
+└── App.tsx               шапка + роуты
+```
+
+Состояние выбора держу в одном хуке `useCompare`: там вся логика
+(добавить/убрать, лимит, очистка) и синхронизация с `localStorage`. Важный
+момент — в стейте лежат только `id`, а не сами объекты товаров. Так каталог
+остаётся единственным источником правды, в хранилище попадает минимум данных, и
+не надо думать о рассинхроне, если каталог изменится. Сами объекты достаю из
+каталога уже при рендере.
+
+Таблицу не верстал построчно руками — строки описаны данными в `SPEC_ROWS`
+(`label` + функция форматирования). Чтобы добавить новую характеристику,
+дописываешь одну строчку в массив, JSX трогать не нужно. Подсветка различий —
+одна проверка на все строки: если уникальных значений в строке больше одного,
+значит товары отличаются.
+
+Чтение `localStorage` обернул так, чтобы виджет не падал от мусора в хранилище:
+битый JSON, не тот тип, `id` товара, которого уже нет в каталоге — всё это
+отфильтровывается, лишнее обрезается до лимита.
+
+Картинки реальные и лежат локально в `public/phones`. Если у товара нет
+картинки или она не загрузилась, `PhoneImage` рисует аккуратную плашку с эмодзи
+на градиенте в цвет бренда — из-за битой картинки вёрстка не разваливается.
+
+Тёмная тема включается классом на `<html>`; переключатель помнит выбор, а при
+первом заходе смотрит на системную настройку.
+
+## Пара оговорок
+
+- Характеристики телефонов я проставил на глаз под реальные фото — точные цифры
+  тут не самоцель, важнее была сама механика сравнения. Поля легко поправить в
+  `products.ts`.
+- Роутинг на `BrowserRouter`. Если деплоить на статику (GitHub Pages и т.п.),
+  понадобится фолбэк на `index.html` или замена на `HashRouter` — это одна
+  строчка.
+
+## Что можно докрутить
+
+- Тесты на `useCompare` и функцию сравнения строк (Vitest).
+- Подсветку лучшего значения в строке (самая низкая цена, самый ёмкий
+  аккумулятор).
+- Шеринг выбранного сравнения ссылкой.
